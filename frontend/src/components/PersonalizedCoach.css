@@ -1,0 +1,196 @@
+
+.rr-coach {
+  margin-top: 32px;
+  padding: 30px;
+  border: 1px solid #374151;
+  border-radius: 20px;
+  background: #111a2d;
+  color: #f8fafc;
+}
+
+.rr-coach-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 26px;
+}
+
+.rr-coach-label {
+  color: #c4b5fd;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.rr-coach-header h2 {
+  margin: 10px 0;
+  font-size: 28px;
+}
+
+.rr-coach-header p {
+  color: #94a3b8;
+  line-height: 1.6;
+}
+
+.rr-coach-refresh {
+  padding: 11px 18px;
+  border: 1px solid #8b5cf6;
+  border-radius: 10px;
+  background: #7c3aed33;
+  color: #ddd6fe;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rr-coach-refresh:hover {
+  background: #7c3aed55;
+}
+
+.rr-coach-refresh:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rr-coach-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 28px;
+}
+
+.rr-coach-overview-item {
+  padding: 20px;
+  border: 1px solid #374262;
+  border-radius: 14px;
+  background: #1b2540;
+}
+
+.rr-coach-overview-item span {
+  display: block;
+  margin-bottom: 12px;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.rr-coach-overview-item strong {
+  display: block;
+  font-size: 24px;
+  color: #c4b5fd;
+}
+
+.rr-coach-subtitle {
+  margin-bottom: 20px;
+  font-size: 20px;
+}
+
+.rr-coach-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.rr-coach-card {
+  padding: 24px;
+  border: 1px solid #3c4560;
+  border-radius: 16px;
+  background: #1b2540;
+}
+
+.rr-coach-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.rr-coach-number {
+  color: #a78bfa;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.rr-coach-tag {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #7c3aed33;
+  color: #c4b5fd;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.rr-coach-card h4 {
+  margin: 0 0 20px;
+  font-size: 19px;
+  color: #f8fafc;
+}
+
+.rr-coach-reason,
+.rr-coach-exercise {
+  margin-top: 16px;
+}
+
+.rr-coach-reason strong,
+.rr-coach-exercise strong {
+  font-size: 13px;
+  color: #ddd6fe;
+}
+
+.rr-coach-reason p,
+.rr-coach-exercise p {
+  margin-top: 8px;
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.rr-coach-exercise {
+  padding: 16px;
+  border-radius: 12px;
+  background: #271d46;
+}
+
+.rr-coach-footer {
+  margin-top: 24px;
+  padding: 14px 18px;
+  border-left: 3px solid #a78bfa;
+  background: #1b2540;
+  border-radius: 8px;
+}
+
+.rr-coach-footer p {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.rr-coach-message {
+  padding: 24px;
+  text-align: center;
+  color: #c4b5fd;
+}
+
+.rr-coach-error {
+  padding: 18px;
+  border: 1px solid #991b1b;
+  border-radius: 12px;
+  background: #450a0a33;
+  color: #fca5a5;
+}
+
+@media (max-width: 700px) {
+  .rr-coach {
+    padding: 20px;
+  }
+
+  .rr-coach-overview,
+  .rr-coach-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rr-coach-header h2 {
+    font-size: 23px;
+  }
+}
