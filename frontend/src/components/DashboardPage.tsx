@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js'
 import './DashboardPage.css'
 import SingingProgressTracker from './SingingProgressTracker'
 import PersonalizedCoach from './PersonalizedCoach'
+import PracticeGoalsDashboard from './PracticeGoalsDashboard'
 
 type Section = 'studio' | 'karaoke-maker' | 'history'
 
@@ -181,6 +182,7 @@ export default function DashboardPage({
 
         <SingingProgressTracker />
         <PersonalizedCoach />
+        <PracticeGoalsDashboard />
       </div>
 
       <footer className="rr-dashboard-footer">
