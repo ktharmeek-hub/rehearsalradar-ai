@@ -4,6 +4,7 @@ import './DashboardPage.css'
 import SingingProgressTracker from './SingingProgressTracker'
 import PersonalizedCoach from './PersonalizedCoach'
 import PracticeGoalsDashboard from './PracticeGoalsDashboard'
+import WeeklyReviewDashboard from './WeeklyReviewDashboard'
 
 type Section = 'studio' | 'karaoke-maker' | 'history'
 
@@ -183,6 +184,7 @@ export default function DashboardPage({
         <SingingProgressTracker />
         <PersonalizedCoach />
         <PracticeGoalsDashboard />
+        <WeeklyReviewDashboard />
       </div>
 
       <footer className="rr-dashboard-footer">
