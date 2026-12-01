@@ -8,6 +8,7 @@ import {
 } from "../services/historyApi";
 import PitchResults from "./PitchResults";
 import ReferenceComparison from "./ReferenceComparison";
+import { downloadAnalysisReport } from '../services/pdfReport'
 
 interface Props {
   refreshKey: number;
@@ -19,6 +20,7 @@ export default function AnalysisHistory({ refreshKey }: Props) {
   const [selected, setSelected] = useState<HistoryEntry | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingId, setLoadingId] = useState<number | null>(null);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null)
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -50,6 +52,33 @@ export default function AnalysisHistory({ refreshKey }: Props) {
       setLoadingId(null);
     }
   }
+
+
+  async function handleDownloadPdf(id: number) {
+    setDownloadingId(id)
+    setError('')
+
+    try {
+      // Reuse the opened analysis when available.
+      // Otherwise retrieve the full saved result from Supabase.
+      const entry =
+        selected?.id === id
+          ? selected
+          : await getHistory(id)
+
+      // Generate the report in the user's browser.
+      downloadAnalysisReport(entry)
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to download PDF report.'
+      )
+    } finally {
+      setDownloadingId(null)
+    }
+  }
+
 
   async function removeEntry(id: number) {
     if (!window.confirm("Delete this saved analysis? This cannot be undone.")) return;
@@ -126,6 +155,18 @@ Uploaded audio recordings are not stored in history.
                     >
                       {loadingId === item.id ? "Loading..." : selected?.id === item.id ? "Close" : "View"}
                     </button>
+
+<button
+  type="button"
+  onClick={() => void handleDownloadPdf(item.id)}
+  disabled={downloadingId !== null}
+  className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+>
+  {downloadingId === item.id
+    ? 'Preparing PDF...'
+    : 'Download PDF'}
+</button>
+
                     <button
                       type="button"
                       onClick={() => void removeEntry(item.id)}
@@ -152,8 +193,11 @@ Uploaded audio recordings are not stored in history.
           </div>
         )}
         <p className="mt-5 text-xs text-slate-500">
-          This is a local, single-user history feature. Authentication must be added before public deployment.
-        </p>
+  Saved analysis measurements are linked to your
+  Supabase account. PDF reports are generated
+  in your browser without uploading audio to a
+  separate reporting service.
+</p>
       </div>
     </section>
   );
