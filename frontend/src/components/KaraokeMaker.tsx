@@ -1,5 +1,6 @@
 import KaraokePractice from "./KaraokePractice";
-import { useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { getBackendAuthHeaders } from '../services/backendAuth'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 const MAX_MB = 50;
@@ -53,12 +54,186 @@ function TrackCard({ title, description, icon, url, downloadName, tone }: {
       <audio controls preload="none" src={url} className="w-full" aria-label={`${title} preview`}>
         Your browser does not support audio playback.
       </audio>
-      <a href={url + "?download=true"} download={downloadName} className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:border-violet-400/50 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400">
+      <a href={url} download={downloadName} className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:border-violet-400/50 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400">
         <Icon kind="download" className="h-4 w-4" /> Download MP3
       </a>
     </div>
   );
 }
+
+
+type LoadedTracks = {
+  karaoke: string
+  vocals: string
+}
+
+function ProtectedKaraokeTracks({
+  result,
+}: {
+  result: KaraokeResult
+}) {
+  const [tracks, setTracks] =
+    useState<LoadedTracks | null>(null)
+
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    const controller = new AbortController()
+    const createdUrls: string[] = []
+
+    async function loadAudio() {
+      try {
+        // Get the signed-in user's Supabase token.
+        const headers = await getBackendAuthHeaders()
+
+        // Download both protected MP3 files.
+        const [karaokeResponse, vocalsResponse] =
+          await Promise.all([
+            fetch(`${API_BASE}${result.karaoke_url}`, {
+              headers,
+              cache: 'no-store',
+              signal: controller.signal,
+            }),
+
+            fetch(`${API_BASE}${result.vocals_url}`, {
+              headers,
+              cache: 'no-store',
+              signal: controller.signal,
+            }),
+          ])
+
+        if (!karaokeResponse.ok) {
+          throw new Error(
+            `Cannot load karaoke audio: HTTP ${karaokeResponse.status}`
+          )
+        }
+
+        if (!vocalsResponse.ok) {
+          throw new Error(
+            `Cannot load vocal audio: HTTP ${vocalsResponse.status}`
+          )
+        }
+
+        const [karaokeBlob, vocalsBlob] =
+          await Promise.all([
+            karaokeResponse.blob(),
+            vocalsResponse.blob(),
+          ])
+
+        if (!active) return
+
+        if (
+          karaokeBlob.size === 0 ||
+          vocalsBlob.size === 0
+        ) {
+          throw new Error(
+            'The generated audio file is empty.'
+          )
+        }
+
+        // Browser-local URLs for audio preview/download.
+        const karaokeUrl =
+          URL.createObjectURL(karaokeBlob)
+
+        createdUrls.push(karaokeUrl)
+
+        const vocalsUrl =
+          URL.createObjectURL(vocalsBlob)
+
+        createdUrls.push(vocalsUrl)
+
+        setTracks({
+          karaoke: karaokeUrl,
+          vocals: vocalsUrl,
+        })
+      } catch (cause: unknown) {
+        if (active) {
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : 'Unable to load protected karaoke files.'
+          )
+        }
+      } finally {
+        if (active) {
+          setLoading(false)
+        }
+      }
+    }
+
+    void loadAudio()
+
+    // Release temporary URLs when this result is removed
+    // or the component is unmounted.
+    return () => {
+      active = false
+      controller.abort()
+
+      for (const url of createdUrls) {
+        URL.revokeObjectURL(url)
+      }
+    }
+  }, [result.karaoke_url, result.vocals_url])
+
+  if (loading) {
+    return (
+      <p
+        role="status"
+        className="mt-5 text-sm text-violet-200"
+      >
+        Loading your protected karaoke tracks...
+      </p>
+    )
+  }
+
+  if (error) {
+    return (
+      <div
+        role="alert"
+        className="mt-5 rounded-xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-200"
+      >
+        {error}
+      </div>
+    )
+  }
+
+  if (!tracks) return null
+
+  return (
+    <>
+      <div className="grid gap-4 md:grid-cols-2">
+        <TrackCard
+          title="Instrumental / Karaoke"
+          description="Music backing track"
+          icon="music"
+          tone="violet"
+          url={tracks.karaoke}
+          downloadName="rehearsalradar-karaoke.mp3"
+        />
+
+        <TrackCard
+          title="Isolated Vocals"
+          description="AI-estimated singer vocal stem"
+          icon="mic"
+          tone="cyan"
+          url={tracks.vocals}
+          downloadName="rehearsalradar-vocals.mp3"
+        />
+      </div>
+
+      <KaraokePractice
+        key={result.job_id}
+        karaokeUrl={tracks.karaoke}
+        trackName={result.filename}
+        durationSeconds={result.duration_seconds}
+      />
+    </>
+  )
+}
+
 
 export default function KaraokeMaker() {
   const inputId = useId();
@@ -100,7 +275,13 @@ export default function KaraokeMaker() {
     try {
       const data = new FormData();
       data.append("file", file);
-      const response = await fetch(`${API_BASE}/karaoke/generate`, { method: "POST", body: data });
+      const headers = await getBackendAuthHeaders()
+
+const response = await fetch(`${API_BASE}/karaoke/generate`, {
+  method: 'POST',
+  headers,
+  body: data,
+})
       const payload = await response.json();
       if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : "Unable to separate this recording.");
       setResult(payload as KaraokeResult);
@@ -189,12 +370,18 @@ export default function KaraokeMaker() {
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300"><Icon kind="check" /></span>
               <div><p className="font-semibold text-emerald-200">Your tracks are ready</p><p className="mt-0.5 max-w-full break-words text-xs text-slate-400">{result.filename} · {Math.round(result.duration_seconds)} seconds</p></div>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <TrackCard title="Instrumental / Karaoke" description="Music backing track" icon="music" tone="violet" url={`${API_BASE}${result.karaoke_url}`} downloadName="rehearsalradar-karaoke.mp3" />
-              <TrackCard title="Isolated Vocals" description="AI-estimated singer vocal stem" icon="mic" tone="cyan" url={`${API_BASE}${result.vocals_url}`} downloadName="rehearsalradar-vocals.mp3" />
-            </div>
-            <KaraokePractice key={result.job_id} karaokeUrl={`${API_BASE}${result.karaoke_url}`} trackName={result.filename} durationSeconds={result.duration_seconds} />
-            <p className="mt-5 text-xs leading-6 text-slate-400">Generated files are stored on your local backend temporarily (about 24 hours). New analyses use the current AI model; existing files do not change automatically.</p>
+            
+<ProtectedKaraokeTracks
+  key={result.job_id}
+  result={result}
+/>
+
+<p className="mt-5 text-xs leading-6 text-slate-400">
+  Generated files are stored on your local backend temporarily
+  (about 24 hours). New analyses use the current AI model;
+  existing files do not change automatically.
+</p>
+
           </div>
         )}
       </div>

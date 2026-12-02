@@ -1,3 +1,19 @@
+import { supabase } from './supabaseClient'
+
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const { data, error } = await supabase.auth.getSession()
+
+  if (error || !data.session?.access_token) {
+    throw new Error(
+      'Your login session is unavailable. Please sign in again.'
+    )
+  }
+
+  return {
+    Authorization: `Bearer ${data.session.access_token}`,
+  }
+}
 
 export interface UploadResponse {
   status: string;
@@ -13,9 +29,12 @@ export async function uploadAudio(file: File): Promise<UploadResponse> {
 
   let response: Response;
 
+  const authHeaders = await getAuthHeaders()
+
   try {
     response = await fetch("http://127.0.0.1:8000/upload", {
       method: "POST",
+      headers: authHeaders,
       body: formData,
     });
   } catch {
@@ -56,9 +75,12 @@ export async function analyzeAudio(
 
   let response: Response;
 
+  const authHeaders = await getAuthHeaders()
+
   try {
     response = await fetch("http://127.0.0.1:8000/analyze", {
       method: "POST",
+      headers: authHeaders,
       body: formData,
     });
   } catch {

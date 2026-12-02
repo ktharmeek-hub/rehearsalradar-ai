@@ -6,7 +6,8 @@ import tempfile
 from pitch_analysis import analyze_pitch
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, UploadFile, Depends
+from auth import require_user
 from fastapi.middleware.cors import CORSMiddleware
 #from history import router as history_router
 
@@ -48,7 +49,7 @@ def health():
     }
 
 
-@app.post("/upload")
+@app.post("/upload", dependencies=[Depends(require_user)])
 async def upload_audio(file: UploadFile = File(...)):
 
     filename = Path(file.filename or "").name
@@ -159,7 +160,7 @@ async def upload_audio(file: UploadFile = File(...)):
             os.remove(temp_path)
 
 
-@app.post("/analyze")
+@app.post("/analyze", dependencies=[Depends(require_user)])
 def analyze_audio(file: UploadFile = File(...)):
 
     filename = Path(file.filename or "").name
@@ -286,4 +287,7 @@ app.include_router(karaoke_router)
 
 # Local-only human-reviewed ML dataset collection. Never expose unauthenticated online.
 from ml_feedback import router as ml_feedback_router
-app.include_router(ml_feedback_router)
+app.include_router(
+    ml_feedback_router,
+    dependencies=[Depends(require_user)],
+)

@@ -13,7 +13,8 @@ import time
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from auth import require_user
 from fastapi.responses import FileResponse
 
 router = APIRouter(prefix="/karaoke", tags=["karaoke"])
@@ -113,7 +114,10 @@ def _separate(source: Path, output_dir: Path) -> None:
 
 
 @router.post("/generate")
-async def generate_karaoke(file: UploadFile = File(...)):
+async def generate_karaoke(
+    file: UploadFile = File(...),
+    user: dict = Depends(require_user),
+):
     if not SEPARATOR.is_file():
         raise HTTPException(503, "Karaoke AI isn't installed. Set up backend/.venv-karaoke.")
     name = Path(file.filename or "song").name
@@ -128,6 +132,13 @@ async def generate_karaoke(file: UploadFile = File(...)):
     source = job_dir / f"source{suffix}"
 
     try:
+        # Store the verified owner's user ID.
+        # This file remains private on the backend.
+        (job_dir / ".owner").write_text(
+            user["id"],
+            encoding="utf-8",
+        )
+
         written = 0
         with source.open("wb") as f:
             while chunk := await file.read(1024 * 1024):
@@ -161,14 +172,62 @@ async def generate_karaoke(file: UploadFile = File(...)):
         await file.close()
 
 
+
 @router.get("/files/{job_id}/{stem}")
-def get_karaoke_file(job_id: str, stem: str, download: bool = Query(default=False)):
-    if not re.fullmatch(r"[0-9a-f]{32}", job_id) or stem not in {"karaoke", "vocals"}:
-        raise HTTPException(404, "File not found")
-    audio_path = JOBS_DIR / job_id / f"{stem}.mp3"
+def get_karaoke_file(
+    job_id: str,
+    stem: str,
+    download: bool = Query(default=False),
+    user: dict = Depends(require_user),
+):
+    # Validate the requested file identifier.
+    if (
+        not re.fullmatch(r"[0-9a-f]{32}", job_id)
+        or stem not in {"karaoke", "vocals"}
+    ):
+        raise HTTPException(
+            status_code=404,
+            detail="File not found",
+        )
+
+    job_dir = JOBS_DIR / job_id
+    owner_path = job_dir / ".owner"
+
+    # Only files with a verified owner may be accessed.
+    try:
+        owner_id = owner_path.read_text(
+            encoding="utf-8"
+        ).strip()
+    except OSError:
+        raise HTTPException(
+            status_code=404,
+            detail="File not found",
+        )
+
+    # Do not disclose whether another user's job exists.
+    if owner_id != user["id"]:
+        raise HTTPException(
+            status_code=404,
+            detail="File not found",
+        )
+
+    audio_path = job_dir / f"{stem}.mp3"
+
     if not audio_path.is_file():
-        raise HTTPException(404, "File not found (files are retained locally for 24 hours).")
+        raise HTTPException(
+            status_code=404,
+            detail="File not found or expired.",
+        )
+
     return FileResponse(
-        audio_path, media_type="audio/mpeg",
-        filename=f"rehearsalradar-{stem}.mp3" if download else None,
+        audio_path,
+        media_type="audio/mpeg",
+        filename=(
+            f"rehearsalradar-{stem}.mp3"
+            if download
+            else None
+        ),
+        headers={
+            "Cache-Control": "private, no-store",
+        },
     )
