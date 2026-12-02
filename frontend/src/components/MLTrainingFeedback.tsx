@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { AnalysisResponse } from "../services/audioApi";
+import { getBackendAuthHeaders } from '../services/backendAuth'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
@@ -24,14 +25,41 @@ export default function MLTrainingFeedback({ analysisResult, singingFilename }: 
     setError("");
   }, [analysisResult]);
 
-  useEffect(() => {
-    let live = true;
-    fetch(`${API_BASE}/ml-feedback/stats`)
-      .then((res) => { if (!res.ok) throw new Error(); return res.json(); })
-      .then((data: Stats) => { if (live) setStats(data); })
-      .catch(() => { /* Statistics are optional; saving still reports connection errors. */ });
-    return () => { live = false; };
-  }, []);
+  
+useEffect(() => {
+  let active = true
+
+  async function loadStats() {
+    try {
+      const headers = await getBackendAuthHeaders()
+
+      const response = await fetch(
+        `${API_BASE}/ml-feedback/stats`,
+        { headers }
+      )
+
+      if (!response.ok) {
+        throw new Error('Unable to load ML training statistics.')
+      }
+
+      const data: Stats = await response.json()
+
+      if (active) {
+        setStats(data)
+      }
+    } catch {
+      // Statistics are optional.
+      // Submission errors are displayed separately.
+    }
+  }
+
+  void loadStats()
+
+  return () => {
+    active = false
+  }
+}, [])
+
 
   async function saveSample(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,7 +76,13 @@ export default function MLTrainingFeedback({ analysisResult, singingFilename }: 
       payload.append("singer_id", singerId.trim());
       payload.append("song_id", songId.trim());
 
-      const response = await fetch(`${API_BASE}/ml-feedback`, { method: "POST", body: payload });
+     const headers = await getBackendAuthHeaders()
+
+const response = await fetch(`${API_BASE}/ml-feedback`, {
+  method: 'POST',
+  headers,
+  body: payload,
+})
       const result = await response.json();
       if (!response.ok) {
         throw new Error(typeof result.detail === "string" ? result.detail : "Unable to save the training sample.");
