@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient'
+import { getApiErrorMessage } from '../utils/apiError'
 
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
@@ -41,13 +42,19 @@ export async function uploadAudio(file: File): Promise<UploadResponse> {
     throw new Error("Cannot connect to backend. Check if FastAPI is running.");
   }
 
-  const data = await response.json();
 
-  if (!response.ok) {
-    throw new Error(data.detail || "Audio upload failed");
-  }
+if (!response.ok) {
+  throw new Error(await getApiErrorMessage(response))
+}
 
-  return data as UploadResponse;
+try {
+  return (await response.json()) as UploadResponse
+} catch {
+  throw new Error(
+    'The server returned an invalid upload response. Please try again.'
+  )
+}
+
 }
 
 
@@ -89,15 +96,17 @@ export async function analyzeAudio(
     );
   }
 
-  const data = await response.json();
 
-  if (!response.ok) {
-    throw new Error(
-      typeof data.detail === "string"
-        ? data.detail
-        : "AI pitch analysis failed"
-    );
-  }
+if (!response.ok) {
+  throw new Error(await getApiErrorMessage(response))
+}
 
-  return data as AnalysisResponse;
+try {
+  return (await response.json()) as AnalysisResponse
+} catch {
+  throw new Error(
+    'The AI server returned an invalid analysis response. Please try again.'
+  )
+}
+
 }

@@ -1,6 +1,11 @@
 import KaraokePractice from "./KaraokePractice";
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { getBackendAuthHeaders } from '../services/backendAuth'
+import {
+  getApiErrorMessage,
+  getFriendlyErrorMessage,
+} from '../utils/apiError'
+import OperationStatus from "./OperationStatus";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 const MAX_MB = 50;
@@ -77,9 +82,14 @@ function ProtectedKaraokeTracks({
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [retryAttempt, setRetryAttempt] = useState(0)
 
   useEffect(() => {
-    let active = true
+  let active = true
+
+  setLoading(true)
+  setError('')
+  setTracks(null)
 
     const controller = new AbortController()
     const createdUrls: string[] = []
@@ -106,16 +116,16 @@ function ProtectedKaraokeTracks({
           ])
 
         if (!karaokeResponse.ok) {
-          throw new Error(
-            `Cannot load karaoke audio: HTTP ${karaokeResponse.status}`
-          )
-        }
+  throw new Error(
+    await getApiErrorMessage(karaokeResponse)
+  )
+}
 
-        if (!vocalsResponse.ok) {
-          throw new Error(
-            `Cannot load vocal audio: HTTP ${vocalsResponse.status}`
-          )
-        }
+if (!vocalsResponse.ok) {
+  throw new Error(
+    await getApiErrorMessage(vocalsResponse)
+  )
+}
 
         const [karaokeBlob, vocalsBlob] =
           await Promise.all([
@@ -176,29 +186,47 @@ function ProtectedKaraokeTracks({
         URL.revokeObjectURL(url)
       }
     }
-  }, [result.karaoke_url, result.vocals_url])
+  }, [
+  result.karaoke_url,
+  result.vocals_url,
+  retryAttempt,
+])
 
-  if (loading) {
-    return (
-      <p
-        role="status"
-        className="mt-5 text-sm text-violet-200"
-      >
-        Loading your protected karaoke tracks...
+if (loading) {
+  return (
+    <OperationStatus
+      title="Preparing your karaoke tracks"
+      detail="Securely loading the instrumental and vocal MP3 files."
+    />
+  )
+}
+if (error) {
+  return (
+    <div
+      role="alert"
+      className="mt-5 rounded-xl border border-red-400/30 bg-red-500/10 p-5 text-sm text-red-200"
+    >
+      <p className="font-semibold">
+        Unable to load your karaoke tracks
       </p>
-    )
-  }
 
-  if (error) {
-    return (
-      <div
-        role="alert"
-        className="mt-5 rounded-xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-200"
-      >
+      <p className="mt-2 leading-6">
         {error}
-      </div>
-    )
-  }
+      </p>
+
+      <button
+        type="button"
+        onClick={() => {
+          setRetryAttempt((previous) => previous + 1)
+        }}
+        className="mt-4 rounded-lg border border-red-300/40 bg-red-500/10 px-4 py-2 font-medium text-red-100 transition hover:bg-red-500/20"
+      >
+        Retry loading tracks
+      </button>
+    </div>
+  )
+}
+
 
   if (!tracks) return null
 
@@ -282,14 +310,20 @@ const response = await fetch(`${API_BASE}/karaoke/generate`, {
   headers,
   body: data,
 })
-      const payload = await response.json();
-      if (!response.ok) throw new Error(typeof payload.detail === "string" ? payload.detail : "Unable to separate this recording.");
-      setResult(payload as KaraokeResult);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not connect to the karaoke backend. Check that FastAPI is running.");
-    } finally {
-      setIsProcessing(false);
-    }
+
+if (!response.ok) {
+  throw new Error(await getApiErrorMessage(response))
+}
+
+const payload = (await response.json()) as KaraokeResult
+
+setResult(payload)
+
+  } catch (cause: unknown) {
+  setError(getFriendlyErrorMessage(cause))
+} finally {
+  setIsProcessing(false)
+}
   }
 
   const shortName = file?.name || "";
@@ -370,7 +404,7 @@ const response = await fetch(`${API_BASE}/karaoke/generate`, {
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300"><Icon kind="check" /></span>
               <div><p className="font-semibold text-emerald-200">Your tracks are ready</p><p className="mt-0.5 max-w-full break-words text-xs text-slate-400">{result.filename} · {Math.round(result.duration_seconds)} seconds</p></div>
             </div>
-            
+
 <ProtectedKaraokeTracks
   key={result.job_id}
   result={result}
