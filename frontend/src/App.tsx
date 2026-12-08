@@ -8,6 +8,7 @@ import AnalysisHistory from "./components/AnalysisHistory";
 import { saveHistory } from "./services/historyApi";
 import KaraokeMaker from "./components/KaraokeMaker";
 import PracticeCoach from "./components/PracticeCoach";
+import OperationStatus from "./components/OperationStatus";
 
 type Mode = "free" | "compare";
 
@@ -453,7 +454,20 @@ function App() {
               </div>
             )}
 
-            {message && (
+
+{isUploading && (
+  <OperationStatus
+    title={
+      mode === "free"
+        ? "Analyzing your singing"
+        : "Analyzing your recordings"
+    }
+    detail={message}
+  />
+)}
+
+
+            {!isUploading && message && (
               <p
                 role={isError ? "alert" : "status"}
                 className={`mt-5 rounded-lg border p-4 text-sm ${
@@ -465,6 +479,21 @@ function App() {
                 {message}
               </p>
             )}
+
+
+{isError &&
+  !isUploading &&
+  singingFile &&
+  (mode === "free" || referenceFile) && (
+    <button
+      type="button"
+      onClick={checkFiles}
+      className="mt-3 rounded-xl border border-violet-400/40 bg-violet-500/10 px-5 py-2.5 text-sm font-semibold text-violet-200 transition hover:bg-violet-500/20"
+    >
+      Retry analysis with the same recording
+    </button>
+  )}
+
 
             {historyWarning && (
               <p role="alert" className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
