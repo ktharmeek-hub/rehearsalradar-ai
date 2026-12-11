@@ -223,7 +223,7 @@ function drawAnalysisPage(
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(19)
   doc.setTextColor(255, 255, 255)
-  doc.text('RehearsalRadar AI', 18, 17)
+  doc.text('Singlume', 18, 17)
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(10)
@@ -395,7 +395,7 @@ function drawAnalysisPage(
   )
 
   doc.text(
-    'Generated locally in your browser | RehearsalRadar AI',
+    'Generated locally in your browser | Singlume',
     18,
     286
   )

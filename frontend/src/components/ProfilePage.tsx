@@ -192,7 +192,7 @@ export default function ProfilePage({
           <button type="button" onClick={onBack}>
             ← Back to Dashboard
           </button>
-          <span>RehearsalRadar AI</span>
+          <span>Singlume</span>
         </header>
 
         <section className="rr-profile-intro">

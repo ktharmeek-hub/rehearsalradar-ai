@@ -89,7 +89,7 @@ export default function RegisterPage({
         </button>
 
         <h1>Create Your Account</h1>
-        <p>Join RehearsalRadar AI for free.</p>
+        <p>Join Singlume for free.</p>
 
         <form onSubmit={handleSubmit}>
           <label htmlFor="reg-username">Username</label>

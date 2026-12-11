@@ -55,7 +55,7 @@ export default function LandingPage({
     <div className="rr-landing">
       <header className="rr-navbar">
         <a className="rr-logo" href="#home">
-          Rehearsal<span>Radar</span> AI
+          Sing<span>lume</span>
         </a>
 
         <nav className="rr-nav">
@@ -183,8 +183,8 @@ export default function LandingPage({
       </main>
 
       <footer className="rr-footer">
-        <p>RehearsalRadar AI</p>
-        <p>Sing. Analyze. Practice. Improve.</p>
+        <p>Singlume</p>
+        <p>Sing. Improve. Shine.</p>
       </footer>
     </div>
   )

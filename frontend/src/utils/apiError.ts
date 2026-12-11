@@ -1,6 +1,6 @@
 
 /**
- * RehearsalRadar AI
+ * Singlume
  * Shared API error handling utilities.
  */
 

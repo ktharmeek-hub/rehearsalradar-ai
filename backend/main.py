@@ -11,7 +11,7 @@ from auth import require_user
 from fastapi.middleware.cors import CORSMiddleware
 #from history import router as history_router
 
-app = FastAPI(title="RehearsalRadar AI")
+app = FastAPI(title="Singlume")
 
 app.add_middleware(
     CORSMiddleware,
@@ -37,7 +37,7 @@ MAX_DURATION = 360  # 6 minutes
 @app.get("/")
 def home():
     return {
-        "message": "Welcome to RehearsalRadar AI"
+        "message": "Welcome to Singlume"
     }
 
 
