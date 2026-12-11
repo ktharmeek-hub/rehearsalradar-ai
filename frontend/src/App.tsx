@@ -63,7 +63,7 @@ function App() {
     // Export derived pitch data only. No recording bytes are included.
     const payload = {
       exported_at: new Date().toISOString(),
-      app: "RehearsalRadar AI",
+      app: "Singlume",
       mode,
       singing: analysisResult,
       ...(mode === "compare" ? { reference: referenceAnalysis } : {}),
@@ -553,7 +553,7 @@ function App() {
       {/* Footer */}
       <footer className="border-t border-white/10 px-6 py-8 text-center">
         <p className="text-sm text-slate-500">
-          RehearsalRadar AI • Intelligent Singing Practice Platform
+          Singlume • Intelligent Singing Practice Platform
         </p>
       </footer>
 

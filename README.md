@@ -1,4 +1,4 @@
-# RehearsalRadar AI
+# Singlume
 
 A local-first singing practice application that estimates vocal pitch and visualizes pitch contours. It provides **free singing analysis** and an exploratory **reference vocal comparison**.
 

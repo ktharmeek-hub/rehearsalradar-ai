@@ -289,7 +289,7 @@ function Root() {
                 }}
               >
                 <div>
-                  <strong>RehearsalRadar AI</strong>
+                  <strong>Singlume</strong>
 
                   <div style={{ fontSize: '13px' }}>
                     Signed in as {user.email}

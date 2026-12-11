@@ -1,4 +1,4 @@
-"""Local-only manual ML dataset collection for RehearsalRadar AI.
+"""Local-only manual ML dataset collection for Singlume.
 
 This endpoint does NOT predict singing correctness. A human listens and selects
 an independent training label. Only numeric features, local IDs and that label

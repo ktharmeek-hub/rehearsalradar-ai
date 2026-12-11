@@ -188,7 +188,7 @@ export default function DashboardPage({
       </div>
 
       <footer className="rr-dashboard-footer">
-        RehearsalRadar AI — Sing. Analyze. Practice. Improve.
+        Singlume — Sing. Analyze. Practice. Improve.
       </footer>
     </main>
   )

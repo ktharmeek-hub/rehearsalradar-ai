@@ -1,4 +1,4 @@
-# RehearsalRadar AI — Final Local Testing Checklist
+# Singlume — Final Local Testing Checklist
 
 **Do not Git-push until tests pass.** Do not overwrite current app source files with this testing pack.
 
